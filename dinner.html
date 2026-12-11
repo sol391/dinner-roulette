@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>오늘 저녁 메뉴 룰렛</title>
+
+<style>
+body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:#FCF9EC;
+    font-family:'Segoe UI',sans-serif;
+}
+
+.container{
+    text-align:center;
+    padding:20px;
+}
+
+h1{
+    color:#6061B6;
+}
+
+#wheel{
+    transition:transform 4s cubic-bezier(0.15,0.8,0.15,1);
+}
+
+button{
+    padding:12px 24px;
+    border:none;
+    border-radius:12px;
+    background:#C9B5E0;
+    color:#4A4A6A;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#BCA6D8;
+}
+
+#result{
+    margin-top:20px;
+    min-height:40px;
+    font-size:24px;
+    font-weight:bold;
+    color:#6061B6;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>🍽️ 오늘 저녁 뭐 먹지?</h1>
+
+<div style="font-size:40px;color:#F8BED7;">
+▼
+</div>
+
+<svg id="wheel" width="400" height="400" viewBox="0 0 400 400">
+</svg>
+
+<br>
+
+<button onclick="spin()">
+룰렛 돌리기
+</button>
+
+<div id="result">
+버튼을 눌러주세요
+</div>
+
+</div>
+
+<script>
+
+const menus = [
+    "피자",
+    "치킨",
+    "마라탕",
+    "탕수육",
+    "햄버거",
+    "샌드위치"
+];
+
+const colors = [
+    "#FBEBDA",
+    "#F8BED7",
+    "#C9B5E0",
+    "#D7D0F5",
+    "#B8E3E9",
+    "#D9F0C7"
+];
+
+const svg = document.getElementById("wheel");
+
+const centerX = 200;
+const centerY = 200;
+const radius = 180;
+
+const count = menus.length;
+const sector = 360 / count;
+
+for(let i=0;i<count;i++){
+
+    const startAngle =
+        (sector * i - 90) * Math.PI / 180;
+
+    const endAngle =
+        (sector * (i + 1) - 90) * Math.PI / 180;
+
+    const x1 =
+        centerX + radius * Math.cos(startAngle);
+
+    const y1 =
+        centerY + radius * Math.sin(startAngle);
+
+    const x2 =
+        centerX + radius * Math.cos(endAngle);
+
+    const y2 =
+        centerY + radius * Math.sin(endAngle);
+
+    const path = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "path"
+    );
+
+    path.setAttribute(
+        "d",
+        `M ${centerX} ${centerY}
+         L ${x1} ${y1}
+         A ${radius} ${radius} 0 0 1 ${x2} ${y2}
+         Z`
+    );
+
+    path.setAttribute("fill", colors[i]);
+    path.setAttribute("stroke", "white");
+    path.setAttribute("stroke-width", "2");
+
+    svg.appendChild(path);
+
+    const middleAngle =
+        (sector * i + sector / 2 - 90)
+        * Math.PI / 180;
+
+    const textRadius = 115;
+
+    const tx =
+        centerX +
+        textRadius * Math.cos(middleAngle);
+
+    const ty =
+        centerY +
+        textRadius * Math.sin(middleAngle);
+
+    const text = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "text"
+    );
+
+    text.setAttribute("x", tx);
+    text.setAttribute("y", ty);
+    text.setAttribute("fill", "#4A4A6A");
+    text.setAttribute("font-size", "18");
+    text.setAttribute("font-weight", "bold");
+    text.setAttribute("text-anchor", "middle");
+    text.setAttribute("dominant-baseline", "middle");
+
+    text.textContent = menus[i];
+
+    svg.appendChild(text);
+}
+
+/* 가운데 원 */
+const centerCircle = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "circle"
+);
+
+centerCircle.setAttribute("cx", centerX);
+centerCircle.setAttribute("cy", centerY);
+centerCircle.setAttribute("r", "35");
+centerCircle.setAttribute("fill", "white");
+centerCircle.setAttribute("stroke", "#C9B5E0");
+centerCircle.setAttribute("stroke-width", "3");
+
+svg.appendChild(centerCircle);
+
+/* 가운데 아이콘 */
+const icon = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "text"
+);
+
+icon.setAttribute("x", centerX);
+icon.setAttribute("y", centerY + 2);
+icon.setAttribute("text-anchor", "middle");
+icon.setAttribute("dominant-baseline", "middle");
+icon.setAttribute("font-size", "20");
+
+icon.textContent = "🍽️";
+
+svg.appendChild(icon);
+
+let rotation = 0;
+
+function spin(){
+
+    const selected =
+        Math.floor(Math.random() * menus.length);
+
+    const stopAngle =
+        360 -
+        (selected * sector + sector / 2);
+
+    rotation += 2160 + stopAngle;
+
+    svg.style.transform =
+        `rotate(${rotation}deg)`;
+
+    document.getElementById("result")
+        .textContent = "선택 중...";
+
+    setTimeout(() => {
+
+        document.getElementById("result")
+            .textContent =
+            `🎉 오늘 저녁은 ${menus[selected]}!`;
+
+    }, 4000);
+}
+
+</script>
+
+</body>
+</html>
