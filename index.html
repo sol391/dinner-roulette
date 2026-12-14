@@ -34,12 +34,10 @@ h1 {
 }
 
 .subtitle {
-    color: #777;
+    color: #666;
     font-size: 15px;
     margin-bottom: 25px;
 }
-
-/* 룰렛 영역 */
 
 .wheel-container {
     position: relative;
@@ -52,12 +50,8 @@ h1 {
     width: 100%;
     height: auto;
     display: block;
-
-    transition: transform 4s
-    cubic-bezier(0.12, 0.7, 0.12, 1);
+    transition: transform 4s cubic-bezier(0.12, 0.7, 0.12, 1);
 }
-
-/* 화살표 */
 
 .pointer {
     position: absolute;
@@ -69,22 +63,16 @@ h1 {
     z-index: 10;
 }
 
-/* 룰렛 버튼 */
-
 #spinBtn {
     margin-top: 20px;
     padding: 15px 35px;
     border: none;
     border-radius: 15px;
-
     background: #C9B5E0;
     color: #4A4A6A;
-
     font-size: 18px;
     font-weight: bold;
     cursor: pointer;
-
-    transition: background 0.2s;
 }
 
 #spinBtn:hover {
@@ -96,12 +84,9 @@ h1 {
     cursor: not-allowed;
 }
 
-/* 결과 */
-
 #result {
     margin-top: 25px;
     min-height: 40px;
-
     font-size: 24px;
     font-weight: bold;
     color: #6061B6;
@@ -111,28 +96,30 @@ h1 {
 
 #mapButton {
     display: inline-block;
-
     margin-top: 20px;
     padding: 15px 30px;
-
     background: #6061B6;
     color: white;
-
     border-radius: 15px;
     text-decoration: none;
-
     font-size: 17px;
     font-weight: bold;
-
-    transition: background 0.2s;
 }
 
 #mapButton:hover {
     background: #4A4A6A;
 }
 
-#mapButton[hidden] {
-    display: none;
+#mapButton:focus-visible,
+#spinBtn:focus-visible {
+    outline: 3px solid #E58BAD;
+    outline-offset: 3px;
+}
+
+#mapButton.disabled {
+    background: #AAA;
+    pointer-events: none;
+    cursor: not-allowed;
 }
 
 .map-info {
@@ -140,7 +127,6 @@ h1 {
     font-size: 13px;
     color: #777;
 }
-
 </style>
 </head>
 
@@ -161,6 +147,7 @@ h1 {
         <svg
             id="wheel"
             viewBox="0 0 400 400"
+            role="img"
             aria-label="저녁 메뉴 룰렛">
         </svg>
 
@@ -174,20 +161,21 @@ h1 {
         버튼을 눌러주세요!
     </div>
 
-    <!-- 네이버 지도 연결 버튼 -->
+    <!-- 네이버 지도 버튼 -->
 
     <a
         id="mapButton"
-        href="https://map.naver.com/"
+        class="disabled"
+        href="#"
         target="_blank"
         rel="noopener noreferrer"
-        hidden>
+        aria-disabled="true">
         📍 광주 맛집 찾기
     </a>
 
     <p class="map-info">
-        당첨된 메뉴의 광주광역시 맛집을
-        네이버 지도에서 검색합니다.
+        룰렛을 돌리면 당첨된 메뉴의
+        광주광역시 맛집을 검색할 수 있습니다.
     </p>
 
 </div>
@@ -216,23 +204,12 @@ const colors = [
     "#D9F0C7"
 ];
 
-/* 요소 가져오기 */
-
 const svg = document.getElementById("wheel");
+const spinBtn = document.getElementById("spinBtn");
+const result = document.getElementById("result");
+const mapButton = document.getElementById("mapButton");
 
-const spinBtn =
-    document.getElementById("spinBtn");
-
-const result =
-    document.getElementById("result");
-
-const mapButton =
-    document.getElementById("mapButton");
-
-/* SVG 설정 */
-
-const SVG_NS =
-    "http://www.w3.org/2000/svg";
+const SVG_NS = "http://www.w3.org/2000/svg";
 
 const centerX = 200;
 const centerY = 200;
@@ -241,20 +218,17 @@ const radius = 180;
 const count = menus.length;
 const sector = 360 / count;
 
-/* SVG 요소 생성 함수 */
+/* SVG 요소 생성 */
 
 function createSVGElement(tag, attributes) {
 
-    const element =
-        document.createElementNS(SVG_NS, tag);
+    const element = document.createElementNS(
+        SVG_NS,
+        tag
+    );
 
     for (const key in attributes) {
-
-        element.setAttribute(
-            key,
-            attributes[key]
-        );
-
+        element.setAttribute(key, attributes[key]);
     }
 
     svg.appendChild(element);
@@ -262,85 +236,60 @@ function createSVGElement(tag, attributes) {
     return element;
 }
 
-/* 각도에 따른 좌표 계산 */
+/* 각도별 좌표 계산 */
 
 function getPoint(angle, distance) {
 
-    const radian =
-        angle * Math.PI / 180;
+    const radian = angle * Math.PI / 180;
 
     return {
-        x: centerX +
-           distance * Math.cos(radian),
-
-        y: centerY +
-           distance * Math.sin(radian)
+        x: centerX + distance * Math.cos(radian),
+        y: centerY + distance * Math.sin(radian)
     };
 }
 
-/* 룰렛 조각 생성 */
+/* 룰렛 생성 */
 
 menus.forEach((menu, index) => {
 
-    const startAngle =
-        index * sector - 90;
+    const startAngle = index * sector - 90;
+    const endAngle = startAngle + sector;
 
-    const endAngle =
-        startAngle + sector;
-
-    const start =
-        getPoint(startAngle, radius);
-
-    const end =
-        getPoint(endAngle, radius);
-
-    /* 부채꼴 생성 */
+    const start = getPoint(startAngle, radius);
+    const end = getPoint(endAngle, radius);
 
     createSVGElement("path", {
 
         d: `
             M ${centerX} ${centerY}
             L ${start.x} ${start.y}
-            A ${radius} ${radius}
-            0 0 1
+            A ${radius} ${radius} 0 0 1
             ${end.x} ${end.y}
             Z
         `,
 
         fill: colors[index],
-
         stroke: "white",
-
         "stroke-width": 3
 
     });
 
     /* 메뉴명 중앙 배치 */
 
-    const middleAngle =
-        startAngle + sector / 2;
+    const middleAngle = startAngle + sector / 2;
+    const textPosition = getPoint(middleAngle, 115);
 
-    const textPosition =
-        getPoint(middleAngle, 115);
+    const text = createSVGElement("text", {
 
-    const text =
-        createSVGElement("text", {
+        x: textPosition.x,
+        y: textPosition.y,
+        fill: "#4A4A6A",
+        "font-size": 18,
+        "font-weight": "bold",
+        "text-anchor": "middle",
+        "dominant-baseline": "middle"
 
-            x: textPosition.x,
-
-            y: textPosition.y,
-
-            fill: "#4A4A6A",
-
-            "font-size": 18,
-
-            "font-weight": "bold",
-
-            "text-anchor": "middle",
-
-            "dominant-baseline": "middle"
-
-        });
+    });
 
     text.textContent = menu;
 
@@ -351,42 +300,64 @@ menus.forEach((menu, index) => {
 createSVGElement("circle", {
 
     cx: centerX,
-
     cy: centerY,
-
     r: 35,
-
     fill: "white",
-
     stroke: "#C9B5E0",
-
     "stroke-width": 3
 
 });
 
 /* 가운데 아이콘 */
 
-const centerIcon =
-    createSVGElement("text", {
+const centerIcon = createSVGElement("text", {
 
-        x: centerX,
+    x: centerX,
+    y: centerY + 2,
+    "text-anchor": "middle",
+    "dominant-baseline": "middle",
+    "font-size": 23
 
-        y: centerY + 2,
-
-        "text-anchor": "middle",
-
-        "dominant-baseline": "middle",
-
-        "font-size": 23
-
-    });
+});
 
 centerIcon.textContent = "🍽️";
 
-/* 룰렛 회전 변수 */
+/* 회전 변수 */
 
 let rotation = 0;
 let spinning = false;
+
+/* 네이버 지도 버튼 비활성화 */
+
+function disableMapButton() {
+
+    mapButton.href = "#";
+    mapButton.classList.add("disabled");
+    mapButton.setAttribute("aria-disabled", "true");
+    mapButton.tabIndex = -1;
+
+}
+
+/* 네이버 지도 버튼 활성화 */
+
+function enableMapButton(menu) {
+
+    const searchQuery = `광주광역시 ${menu} 맛집`;
+
+    const mapURL =
+        "https://map.naver.com/p/search/" +
+        encodeURIComponent(searchQuery);
+
+    mapButton.href = mapURL;
+
+    mapButton.classList.remove("disabled");
+    mapButton.setAttribute("aria-disabled", "false");
+    mapButton.removeAttribute("tabindex");
+
+    mapButton.textContent =
+        `📍 광주 ${menu} 맛집 찾기`;
+
+}
 
 /* 룰렛 돌리기 */
 
@@ -395,84 +366,67 @@ function spin() {
     if (spinning) return;
 
     spinning = true;
-
     spinBtn.disabled = true;
 
-    mapButton.hidden = true;
+    disableMapButton();
 
     result.textContent = "🎡 메뉴 선택 중...";
 
     /* 랜덤 메뉴 선택 */
 
-    const selected =
-        Math.floor(Math.random() * count);
+    const selected = Math.floor(
+        Math.random() * count
+    );
 
-    /* 당첨 칸의 중심 각도 */
+    /* 당첨 칸 중심 각도 */
 
     const targetAngle =
-        (
-            360 -
-            (selected * sector + sector / 2)
-        ) % 360;
+        (360 - (selected * sector + sector / 2)) % 360;
 
     /* 현재 회전 각도 */
 
     const currentAngle =
         ((rotation % 360) + 360) % 360;
 
-    /* 목표 각도까지 추가 회전 */
+    /* 추가 회전 각도 */
 
     const adjustment =
-        (targetAngle - currentAngle + 360)
-        % 360;
+        (targetAngle - currentAngle + 360) % 360;
 
-    /* 6바퀴 회전 후 멈춤 */
+    /* 6바퀴 회전 */
 
     rotation += 2160 + adjustment;
 
     svg.style.transform =
         `rotate(${rotation}deg)`;
 
-    /* 회전 완료 후 결과 표시 */
+    /* 회전 완료 후 */
 
     setTimeout(() => {
 
-        const selectedMenu =
-            menus[selected];
+        const selectedMenu = menus[selected];
 
         result.textContent =
             `🎉 오늘 저녁은 ${selectedMenu}!`;
 
-        /* 광주광역시 맛집 검색어 */
+        /* 네이버 지도 링크 활성화 */
 
-        const searchQuery =
-            `광주광역시 ${selectedMenu} 맛집`;
-
-        /* 네이버 지도 검색 URL */
-
-        const mapURL =
-            "https://map.naver.com/p/search/" +
-            encodeURIComponent(searchQuery);
-
-        /* 지도 버튼에 주소 연결 */
-
-        mapButton.href = mapURL;
-
-        /* 버튼 표시 */
-
-        mapButton.hidden = false;
+        enableMapButton(selectedMenu);
 
         spinBtn.disabled = false;
-
         spinning = false;
 
     }, 4000);
 
 }
 
-/* 버튼 클릭 이벤트 */
+/* 버튼 클릭 */
 
 spinBtn.addEventListener("click", spin);
+
+/* 초기 상태 */
+
+disableMapButton();
 
 </script>
 
